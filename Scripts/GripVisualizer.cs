@@ -12,7 +12,7 @@ using UnityEditor;
 [ExecuteInEditMode]
 public class GripVisualizer : MonoBehaviour
 {
-    public class PoseDataReference
+    public class PoseDataReference : ScriptableObject
     {
         public HandPose.PoseData poseData;
 
@@ -34,9 +34,26 @@ public class GripVisualizer : MonoBehaviour
         Interpolated,
     }
 
+    public enum FingerGroup
+    {
+        Thumb,
+        Index,
+        Middle,
+        Ring,
+        Pinky,
+        Other
+    }
+
     [System.Serializable]
     public class HandReference
     {
+        public class BoneDescriptor
+        {
+            public Transform bone;
+            public FingerGroup fingerGroup;
+            public int boneStage;
+        }
+
         public GameObject handMesh;
         public Transform handBase;
         public Transform hand;
@@ -70,6 +87,41 @@ public class GripVisualizer : MonoBehaviour
                     };
                 }
                 return _moveableBoneList;
+            }
+        }
+        private BoneDescriptor[] _bonesList;
+        public BoneDescriptor[] GetBones
+        {
+            get
+            {
+                if(_bonesList == null)
+                {
+                    _bonesList = new BoneDescriptor[]
+                    {
+                        new() { bone = hand, boneStage = 0, fingerGroup = FingerGroup.Other},
+
+                        new() { bone = index1, boneStage = 0, fingerGroup = FingerGroup.Index},
+                        new() { bone = index2, boneStage = 1, fingerGroup = FingerGroup.Index},
+                        new() { bone = index3, boneStage = 2, fingerGroup = FingerGroup.Index},
+
+                        new() { bone = middle1, boneStage = 0, fingerGroup = FingerGroup.Middle},
+                        new() { bone = middle2, boneStage = 1, fingerGroup = FingerGroup.Middle},
+                        new() { bone = middle3, boneStage = 2, fingerGroup = FingerGroup.Middle},
+
+                        new() { bone = ring1, boneStage = 0, fingerGroup = FingerGroup.Ring},
+                        new() { bone = ring2, boneStage = 1, fingerGroup = FingerGroup.Ring},
+                        new() { bone = ring3, boneStage = 2, fingerGroup = FingerGroup.Ring},
+
+                        new() { bone = pinky1, boneStage = 0, fingerGroup = FingerGroup.Pinky},
+                        new() { bone = pinky2, boneStage = 1, fingerGroup = FingerGroup.Pinky},
+                        new() { bone = pinky3, boneStage = 2, fingerGroup = FingerGroup.Pinky},
+
+                        new() { bone = thumb1, boneStage = 0, fingerGroup = FingerGroup.Thumb},
+                        new() { bone = thumb2, boneStage = 1, fingerGroup = FingerGroup.Thumb},
+                        new() { bone = thumb3, boneStage = 2, fingerGroup = FingerGroup.Thumb},
+                    };
+                }
+                return _bonesList;
             }
         }
     }
@@ -155,8 +207,6 @@ public class GripVisualizer : MonoBehaviour
         if(targetGrip == null) { SetActiveHands(false, false); return; }
         if(targetGrip.handPose == null) { SetActiveHands(false, false); return; }
 
-        Transform gripTarget = targetGrip.targetTransform;
-        if(gripTarget == null) gripTarget = targetGrip.transform;
         HandPose handPose = targetGrip.handPose;
 
         radiusIndex = Mathf.Clamp(radiusIndex, 0, handPose.poseData.Length - 1);
@@ -175,6 +225,10 @@ public class GripVisualizer : MonoBehaviour
 
         SimpleTransform target = SimpleTransform.Create(gripTarget);
         Quaternion handToArtRot = viewingLeft ? Quaternion.Euler(-90, 90, 0) : Quaternion.Euler(90, -90, 0);
+        var axisRotation = Quaternion.LookRotation(handPose.primaryAxis, handPose.secondaryAxis);
+
+        artHandle = artHandle.Transform(Vector3.zero, axisRotation);
+
         SimpleTransform artHandInWorld = target.Transform(artHandle.inverse).Transform(Vector3.zero, handToArtRot);
 
         HandReference visualHand = viewingLeft ? leftHandReferences : rightHandReferences;

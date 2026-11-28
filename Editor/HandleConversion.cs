@@ -1,7 +1,8 @@
-using UnityEngine;
 using SLZ.Marrow;
-using SLZ.Marrow.Utilities;
+using SLZ.Marrow.Input;
 using SLZ.Marrow.Interaction;
+using SLZ.Marrow.Utilities;
+using UnityEngine;
 
 namespace UltraGripEditor
 {
@@ -20,15 +21,19 @@ namespace UltraGripEditor
             public SimpleTransform artHandle;
         }
 
-        public static HandleConfiguration WorldToGripHandle(TargetGrip grip, SimpleTransform artHandInWorld, GripVisualizer.SelectedHand selectedHand)
+        public static HandleConfiguration WorldToGripHandle(TargetGrip grip, SimpleTransform artHandInWorld, GripVisualizer.SelectedHand selectedHand, Vector3 primaryAxis, Vector3 secondaryAxis)
         {
             SimpleTransform gripTargetWorld = SimpleTransform.Create(GetGripTarget(grip));
 
             Quaternion handToArtRot = selectedHand == GripVisualizer.SelectedHand.Left ? Quaternion.Euler(-90, 90, 0) : Quaternion.Euler(90, -90, 0);
             SimpleTransform handInWorld = artHandInWorld.Transform(Vector3.zero, Quaternion.Inverse(handToArtRot));
             
+            var axisRotation = Quaternion.LookRotation(primaryAxis, secondaryAxis);
+
             SimpleTransform handToGrip = handInWorld.InverseTransform(gripTargetWorld);
+            handToGrip = handToGrip.Transform(Vector3.zero, axisRotation);
             SimpleTransform artHandToGrip = artHandInWorld.InverseTransform(gripTargetWorld);
+            artHandToGrip = artHandToGrip.Transform(Vector3.zero, axisRotation);
             return new HandleConfiguration()
             {
                 handle = handToGrip,
@@ -53,13 +58,6 @@ namespace UltraGripEditor
 
             return output;
         }
-
-        // public static (HandleConfiguration, HandleConfiguration) WorldToGripHandle_BothHands(TargetGrip grip, SimpleTransform artHandInWorld, Handedness basedHandedness, MirrorType mirrorType)
-        // {
-        //     if(basedHandedness != Handedness.Left && basedHandedness != Handedness.Right) return (null, null);
-
-        //     HandleConfiguration baseHandleConfig = WorldToGripHandle(grip, artHandInWorld);
-        // }
 
         private static Transform GetGripTarget(TargetGrip grip)
         {

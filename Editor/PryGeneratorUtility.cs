@@ -15,7 +15,7 @@ namespace UltraGripEditor
         public PryGeneratorUtility.PryLimit handRotationLimit;
         public bool createBackup;
 
-        [MenuItem("Stress Level Zero/Void Tools/Hand Pose Pry Generator")]
+        [MenuItem("Stress Level Zero/Void Tools/HandPose Pry Generator")]
         static void CreateWizard()
         {
             var wizard = ScriptableWizard.DisplayWizard<PryGeneratorWizard>("HandPose Pry Generator", "Update Pose");

@@ -1,4 +1,4 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="True">
     <ui:DropdownField label="Editor Mode" index="0" choices="None,Visualize,Edit" name="ModeDropdown" />
     <ui:VisualElement name="VisualizeMode" style="margin-top: 10px; display: none;">
         <ui:Label text="Hand Pose Visualizer" display-tooltip-when-elided="true" style="-unity-text-align: upper-center;" />
@@ -14,14 +14,21 @@
             <ui:Label text="0, 0, 0" display-tooltip-when-elided="true" name="VisualizePryVector" style="margin-left: 5px; margin-right: 5px;" />
         </ui:VisualElement>
     </ui:VisualElement>
-    <ui:VisualElement name="EditMode" style="margin-top: 10px;">
+    <ui:VisualElement name="EditMode" style="margin-top: 10px; display: flex;">
         <ui:Label text="Hand Pose Editor" display-tooltip-when-elided="true" style="-unity-text-align: upper-center;" />
         <ui:VisualElement name="EditOff" style="margin-top: 10px;">
             <ui:Button text="Begin Editing" display-tooltip-when-elided="true" name="BeginEditing" />
         </ui:VisualElement>
         <ui:VisualElement name="EditOn" style="display: none; align-items: center; margin-top: 10px;">
+            <ui:VisualElement style="background-image: url(&apos;project://database/Packages/com.evrodev.ultragripeditor/Editor%20Style%20Sheets/hand-gestures-finger-and-sign-language-outline-icon-png.png?fileID=2800000&amp;guid=88a70761ee6bee94aa3d692dec08af79&amp;type=3#hand-gestures-finger-and-sign-language-outline-icon-png&apos;); width: 130px; height: 150px; -unity-background-image-tint-color: rgb(115, 115, 115); margin-bottom: 10px; margin-left: 10px; margin-right: 10px; margin-top: 10px;">
+                <ui:Toggle binding-path="gizmoIndex" name="GizmoIndexToggle" style="position: absolute; top: 17px; left: 71px; rotate: 5deg; height: 50px;" />
+                <ui:Toggle binding-path="gizmoMiddle" name="GizmoMiddleToggle" style="position: absolute; top: 7px; left: 48px; height: 60px;" />
+                <ui:Toggle binding-path="gizmoPinky" name="GizmoPinkyToggle" style="position: absolute; top: 44px; left: 6px; width: 15px; height: 30px; rotate: -20deg;" />
+                <ui:Toggle binding-path="gizmoRing" name="GizmoRingToggle" style="position: absolute; top: 16px; left: 25px; height: 50px; width: 15px; rotate: -10deg;" />
+                <ui:Toggle binding-path="gizmoThumb" name="GizmoThumbToggle" style="position: absolute; top: 66px; left: 95px; height: 40px; width: 14px; rotate: 35deg;" />
+            </ui:VisualElement>
             <ui:Button text="Mirror Handle" display-tooltip-when-elided="true" name="EditMirrorHandle" style="display: flex; width: 50%;" />
-            <ui:IMGUIContainer style="flex-direction: row; width: 50%; flex-shrink: 0; flex-grow: 1;">
+            <ui:IMGUIContainer style="flex-direction: row; width: 50%; flex-shrink: 0; flex-grow: 1; display: none;">
                 <ui:Button text="Undo" display-tooltip-when-elided="true" name="EditUndo" style="flex-grow: 1;" />
                 <ui:Button text="Redo" display-tooltip-when-elided="true" name="EditRedo" style="flex-grow: 1;" />
             </ui:IMGUIContainer>

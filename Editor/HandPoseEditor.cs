@@ -34,9 +34,12 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
     private GameObject editingSelectedObject;
     private PoseDataReference currentEditingPose;
     private Transform currentEditingBone;
-
-    private Stack<HandPose.PoseData> editingPoseUndoStack = new Stack<HandPose.PoseData>();
-    private Stack<HandPose.PoseData> editingPoseRedoStack = new Stack<HandPose.PoseData>();
+    HandPose.PoseData poseDataWhenLastClicked;
+    private bool gizmoThumb = true;
+    private bool gizmoIndex = true;
+    private bool gizmoMiddle = true;
+    private bool gizmoRing = true;
+    private bool gizmoPinky = true;
 
     private bool _lastVisible = false;
     public bool visible
@@ -79,7 +82,7 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
             if(editingSelectedObject != null)
                 Selection.activeGameObject = editingSelectedObject;
 
-            Transform[] transforms = visualizer.viewingHandReferences.MoveableBoneList;
+            var transforms = visualizer.viewingHandReferences.GetBones;
 
             Event e = Event.current;
 
@@ -93,23 +96,41 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
 
             if (e.type == EventType.MouseDown && e.button == 0)
             {
-                if(editingPoseUndoStack.Count == 0 || !editingPoseUndoStack.Peek().Equals(currentEditingPose.poseData))
-                {
-                    editingPoseUndoStack.Push(currentEditingPose.poseData);
-                    editingPoseRedoStack.Clear();
-                }
+                poseDataWhenLastClicked = currentEditingPose.poseData;
+            }
+
+            if(e.type == EventType.MouseUp && e.button == 0)
+            {
+                HandPose.PoseData poseDataWhenMouseUp = currentEditingPose.poseData;
+                currentEditingPose.poseData = poseDataWhenLastClicked;
+                Undo.RecordObject(currentEditingPose, "Edit Hand Pose Edit");
+                currentEditingPose.poseData = poseDataWhenMouseUp;
+                poseDataWhenLastClicked = poseDataWhenMouseUp;
             }
 
             EditorGUI.BeginChangeCheck();
 
-            foreach(Transform bone in transforms)
+            foreach(var boneDesc in transforms)
             {
+                Transform bone = boneDesc.bone;
+
                 float boneHandleSize = HandleUtility.GetHandleSize(bone.position);
 
                 if(bone != currentEditingBone)
                 {
+                    if (boneDesc.fingerGroup == FingerGroup.Thumb && !gizmoThumb) continue;
+                    if (boneDesc.fingerGroup == FingerGroup.Index && !gizmoIndex) continue;
+                    if (boneDesc.fingerGroup == FingerGroup.Middle && !gizmoMiddle) continue;
+                    if (boneDesc.fingerGroup == FingerGroup.Ring && !gizmoRing) continue;
+                    if (boneDesc.fingerGroup == FingerGroup.Pinky && !gizmoPinky) continue;
+
                     float handleSize = boneHandleSize * 0.15f;
                     Handles.color = Color.green;
+                    if(boneDesc.fingerGroup != FingerGroup.Other)
+                    {
+                        Handles.color = boneDesc.boneStage == 0 ? new Color(1f, 0.6f, 0f) : boneDesc.boneStage == 1 ? Color.yellow : Color.green;
+                    }
+
                     if(Handles.Button(bone.position, Quaternion.identity, handleSize, handleSize, Handles.SphereHandleCap))
                     {
                         currentEditingBone = bone;
@@ -138,7 +159,7 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
                         if((visualizer.viewingHandReferences.hand.position - position).sqrMagnitude < 0.00001) position = visualizer.viewingHandReferences.hand.position;
                         if(Quaternion.Angle(visualizer.viewingHandReferences.hand.rotation, rotation) < 0.1) rotation = visualizer.viewingHandReferences.hand.rotation;
 
-                        HandleConversion.HandleConfiguration resultingHandle = HandleConversion.WorldToGripHandle(visualizer.targetGrip, SimpleTransform.Create(position, rotation), visualizer.viewingHand);
+                        HandleConversion.HandleConfiguration resultingHandle = HandleConversion.WorldToGripHandle(visualizer.targetGrip, SimpleTransform.Create(position, rotation), visualizer.viewingHand, visualizer.targetGrip.handPose.primaryAxis, visualizer.targetGrip.handPose.secondaryAxis);
                         if(visualizer.viewingHand == SelectedHand.Left)
                         {
                             currentEditingPose.poseData.leftHandle = resultingHandle.handle;
@@ -239,26 +260,6 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
             {
             }
         }
-    }
-
-    void UndoEdit()
-    {
-        if(editingPoseUndoStack.Count == 0) return;
-
-        HandPose.PoseData latestPose = editingPoseUndoStack.Pop();
-        editingPoseRedoStack.Push(latestPose);
-
-        currentEditingPose.poseData = latestPose;
-    }
-
-    void RedoEdit()
-    {
-        if(editingPoseRedoStack.Count == 0) return;
-
-        HandPose.PoseData latestRedo = editingPoseRedoStack.Pop();
-        editingPoseUndoStack.Push(latestRedo);
-
-        currentEditingPose.poseData = latestRedo;
     }
 
     float DrawAngleHandle(ref float angle, Vector3 position, Quaternion rotation, Vector3 axis, float size)
@@ -378,10 +379,21 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
         Button saveEditButton = tree.Q<Button>("SaveEditing");
         saveEditButton.clicked += EndEditing;
 
-        Button editUndo = tree.Q<Button>("EditUndo");
-        editUndo.clicked += UndoEdit;
-        Button editRedo = tree.Q<Button>("EditRedo");
-        editRedo.clicked += RedoEdit;
+        Toggle gizmoThumbToggle = tree.Q<Toggle>("GizmoThumbToggle");
+        gizmoThumbToggle.value = gizmoThumb;
+        gizmoThumbToggle.RegisterValueChangedCallback(b => { gizmoThumb = b.newValue; });
+        Toggle gizmoIndexToggle = tree.Q<Toggle>("GizmoIndexToggle");
+        gizmoIndexToggle.value = gizmoIndex;
+        gizmoIndexToggle.RegisterValueChangedCallback(b => { gizmoIndex = b.newValue; });
+        Toggle gizmoMiddleToggle = tree.Q<Toggle>("GizmoMiddleToggle");
+        gizmoMiddleToggle.value = gizmoMiddle;
+        gizmoMiddleToggle.RegisterValueChangedCallback(b => { gizmoMiddle = b.newValue; });
+        Toggle gizmoRingToggle = tree.Q<Toggle>("GizmoRingToggle");
+        gizmoRingToggle.value = gizmoRing;
+        gizmoRingToggle.RegisterValueChangedCallback(b => { gizmoRing = b.newValue; });
+        Toggle gizmoPinkyToggle = tree.Q<Toggle>("GizmoPinkyToggle");
+        gizmoPinkyToggle.value = gizmoPinky;
+        gizmoPinkyToggle.RegisterValueChangedCallback(b => { gizmoPinky = b.newValue; });
 
         Button editMirrorHandle = tree.Q<Button>("EditMirrorHandle");
         editMirrorHandle.clicked += MirrorHandle;
@@ -399,7 +411,7 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
         Vector3 position = visualizer.viewingHandReferences.hand.position;
         Quaternion rotation = visualizer.viewingHandReferences.hand.rotation;
 
-        HandleConversion.HandleConfiguration currentHandleConfig = HandleConversion.WorldToGripHandle(visualizer.targetGrip, new SimpleTransform(position, rotation), visualizer.viewingHand);
+        HandleConversion.HandleConfiguration currentHandleConfig = HandleConversion.WorldToGripHandle(visualizer.targetGrip, new SimpleTransform(position, rotation), visualizer.viewingHand, visualizer.targetGrip.handPose.primaryAxis, visualizer.targetGrip.handPose.secondaryAxis);
         HandleConversion.HandleConfiguration flippedHandleConfig = HandleConversion.FlipHandle(currentHandleConfig);
         
         if(visualizer.viewingHand == SelectedHand.Left)
@@ -428,7 +440,8 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
 
     void StartEditing()
     {
-        PoseDataReference startingPoseData = new PoseDataReference(visualizer.CurrentPoseData);
+        PoseDataReference startingPoseData = ScriptableObject.CreateInstance<PoseDataReference>();
+        startingPoseData.poseData = visualizer.CurrentPoseData;
         if(startingPoseData == null) return;
 
         currentEditingPose = startingPoseData;
@@ -448,8 +461,7 @@ public class HandPoseEditorOverlay : Overlay, ITransientOverlay
 
     void CancelEditing()
     {
-        editingPoseUndoStack.Clear();
-        editingPoseRedoStack.Clear();
+        Undo.ClearUndo(currentEditingPose);
 
         currentEditingPose = null;
         currentEditingBone = null;
